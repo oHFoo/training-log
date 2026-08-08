@@ -1,0 +1,1048 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+<title>Rebuild — Training Log</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Rebuild">
+<meta name="theme-color" content="#15181c">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600;700&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #15181c;
+    --panel: #1d2126;
+    --panel-raised: #262b31;
+    --line: #333a42;
+    --text: #edeff2;
+    --muted: #8b929b;
+    --muted-dim: #5f656d;
+    --yellow: #f0b429;
+    --yellow-dim: #7a6023;
+    --blue: #5b8aa6;
+    --green: #6fbf73;
+    --red: #d9645a;
+    --radius: 10px;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent;}
+  html,body{margin:0; padding:0; background:var(--bg); color:var(--text); font-family:'Inter',system-ui,sans-serif; -webkit-font-smoothing:antialiased;}
+  .mono{font-family:'IBM Plex Mono',monospace;}
+  .display{font-family:'Oswald',sans-serif; text-transform:uppercase; letter-spacing:0.03em;}
+
+  .app{max-width:520px; margin:0 auto; min-height:100vh; display:flex; flex-direction:column; position:relative;}
+
+  /* top bar */
+  .topbar{
+    padding:18px 16px 14px;
+    background:linear-gradient(180deg, #191d22 0%, var(--bg) 100%);
+    border-bottom:1px solid var(--line);
+    position:sticky; top:0; z-index:20;
+  }
+  .topbar .eyebrow{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:0.12em; color:var(--yellow); text-transform:uppercase;}
+  .topbar h1{display:flex; align-items:center; gap:10px; font-family:'Oswald',sans-serif; font-weight:700; font-size:26px; letter-spacing:0.02em; margin:2px 0 0; text-transform:uppercase;}
+  .plate-mark{width:22px; height:22px; border-radius:50%; border:4px solid var(--yellow); flex-shrink:0;}
+
+  main{flex:1; padding:14px 14px 90px; overflow-x:hidden;}
+  .view{display:none;}
+  .view.active{display:block; animation:fade .18s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  /* bottom nav */
+  .tabs{
+    position:fixed; bottom:0; left:0; right:0; z-index:30;
+    background:#12151a; border-top:1px solid var(--line);
+    max-width:520px; margin:0 auto;
+    display:flex; padding:6px 4px calc(6px + env(safe-area-inset-bottom));
+  }
+  .tab-btn{
+    flex:1; background:none; border:none; color:var(--muted-dim); cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px;
+    font-family:'Inter',sans-serif; font-size:10.5px; font-weight:600; letter-spacing:0.01em;
+    border-radius:8px; transition:color .15s;
+  }
+  .tab-btn svg{width:20px; height:20px; stroke:var(--muted-dim); fill:none; stroke-width:1.8; transition:stroke .15s;}
+  .tab-btn.active{color:var(--yellow);}
+  .tab-btn.active svg{stroke:var(--yellow);}
+
+  /* generic card */
+  .card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:14px; margin-bottom:12px;}
+  .card-title{font-family:'Oswald',sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:0.08em; color:var(--muted); margin:0 0 10px; display:flex; align-items:center; justify-content:space-between;}
+  .card-title .tag{background:var(--yellow-dim); color:var(--yellow); font-family:'IBM Plex Mono',monospace; font-size:10px; padding:2px 7px; border-radius:20px; letter-spacing:0;}
+
+  .stat-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
+  .stat{background:var(--panel-raised); border-radius:8px; padding:10px 12px;}
+  .stat .k{font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em;}
+  .stat .v{font-family:'IBM Plex Mono',monospace; font-size:19px; font-weight:600; margin-top:2px;}
+  .stat .v.yellow{color:var(--yellow);}
+  .stat .v.blue{color:var(--blue);}
+
+  table{width:100%; border-collapse:collapse; font-size:13px;}
+  th{text-align:left; font-family:'Oswald',sans-serif; font-size:10.5px; text-transform:uppercase; letter-spacing:0.06em; color:var(--muted); padding:6px 4px; border-bottom:1px solid var(--line);}
+  td{padding:7px 4px; border-bottom:1px solid #262b31; color:var(--text);}
+  tr:last-child td{border-bottom:none;}
+
+  .schedule-row{display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #262b31;}
+  .schedule-row:last-child{border-bottom:none;}
+  .schedule-row .day{font-family:'Oswald',sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:0.04em; width:78px; flex-shrink:0;}
+  .schedule-row .what{color:var(--muted); font-size:13px; text-align:right;}
+  .pill{display:inline-block; font-size:10px; font-family:'IBM Plex Mono',monospace; padding:2px 8px; border-radius:20px; background:var(--panel-raised); color:var(--muted); margin-left:6px;}
+  .pill.rest{color:var(--blue);}
+  .pill.optional{color:var(--yellow);}
+
+  .checklist{list-style:none; margin:0; padding:0;}
+  .checklist li{display:flex; align-items:flex-start; gap:10px; padding:8px 0; border-bottom:1px solid #262b31; font-size:13.5px; line-height:1.4;}
+  .checklist li:last-child{border-bottom:none;}
+  .checklist input[type=checkbox]{margin-top:2px; width:17px; height:17px; accent-color:var(--yellow); flex-shrink:0;}
+  .checklist li.checked span{color:var(--muted-dim); text-decoration:line-through;}
+  .checklist .num{font-family:'IBM Plex Mono',monospace; color:var(--yellow); font-size:12px; width:16px; flex-shrink:0;}
+
+  /* day selector chips */
+  .day-chips{display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; margin-bottom:12px; scrollbar-width:none;}
+  .day-chips::-webkit-scrollbar{display:none;}
+  .chip{flex-shrink:0; background:var(--panel); border:1px solid var(--line); color:var(--muted); font-family:'Oswald',sans-serif; font-size:12px; text-transform:uppercase; letter-spacing:0.03em; padding:8px 14px; border-radius:20px; cursor:pointer;}
+  .chip.active{background:var(--yellow); border-color:var(--yellow); color:#1b1400; font-weight:600;}
+
+  .phase-banner{background:linear-gradient(135deg, var(--panel-raised), var(--panel)); border:1px solid var(--yellow-dim); border-radius:var(--radius); padding:12px 14px; margin-bottom:12px;}
+  .phase-banner .lbl{font-family:'Oswald',sans-serif; font-size:14px; text-transform:uppercase; letter-spacing:0.03em; color:var(--yellow);}
+  .phase-banner .note{font-size:12.5px; color:var(--muted); margin-top:4px; line-height:1.4;}
+  .phase-banner .rir{font-family:'IBM Plex Mono',monospace; font-size:11px; color:var(--text); margin-top:6px; display:inline-block; background:#12151a; padding:3px 8px; border-radius:6px;}
+
+  .ex-card{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); padding:12px 14px; margin-bottom:10px;}
+  .ex-head{display:flex; justify-content:space-between; align-items:baseline; gap:8px;}
+  .ex-name{font-weight:600; font-size:14.5px;}
+  .ex-target{font-family:'IBM Plex Mono',monospace; font-size:12px; color:var(--yellow); white-space:nowrap;}
+  .ex-last{font-size:11.5px; color:var(--muted-dim); margin-top:3px; font-family:'IBM Plex Mono',monospace;}
+  .set-rows{margin-top:10px;}
+  .set-row{display:flex; align-items:center; gap:6px; margin-bottom:6px;}
+  .set-row .set-idx{font-family:'IBM Plex Mono',monospace; color:var(--muted); font-size:12px; width:16px;}
+  .set-row input{width:100%; background:var(--panel-raised); border:1px solid var(--line); border-radius:6px; color:var(--text); padding:7px 8px; font-family:'IBM Plex Mono',monospace; font-size:13px;}
+  .set-row input::placeholder{color:var(--muted-dim);}
+  .set-row .x{color:var(--muted-dim); font-size:12px;}
+  .ex-actions{display:flex; gap:8px; margin-top:8px;}
+  .btn-small{flex:1; background:var(--panel-raised); border:1px solid var(--line); color:var(--muted); padding:7px; border-radius:6px; font-size:11.5px; font-family:'Inter',sans-serif; font-weight:600; cursor:pointer; text-transform:uppercase; letter-spacing:0.03em;}
+  .btn-primary{flex:1; background:var(--yellow); border:1px solid var(--yellow); color:#1b1400; padding:7px; border-radius:6px; font-size:11.5px; font-family:'Inter',sans-serif; font-weight:700; cursor:pointer; text-transform:uppercase; letter-spacing:0.03em;}
+  .btn-primary:active, .btn-small:active{opacity:0.8;}
+
+  .rest-msg{text-align:center; padding:40px 20px; color:var(--muted);}
+  .rest-msg .display{font-size:20px; color:var(--text); margin-bottom:6px;}
+
+  details.section{background:var(--panel); border:1px solid var(--line); border-radius:var(--radius); margin-bottom:10px; overflow:hidden;}
+  details.section summary{list-style:none; padding:13px 14px; font-family:'Oswald',sans-serif; font-size:13px; text-transform:uppercase; letter-spacing:0.05em; cursor:pointer; display:flex; justify-content:space-between; align-items:center; color:var(--text);}
+  details.section summary::-webkit-details-marker{display:none;}
+  details.section summary:after{content:'+'; color:var(--yellow); font-size:18px; font-family:'Inter',sans-serif;}
+  details.section[open] summary:after{content:'–';}
+  details.section .body{padding:0 14px 14px; font-size:13.5px; line-height:1.55; color:var(--muted);}
+  details.section .body b, details.section .body strong{color:var(--text);}
+  .food-tags{display:flex; flex-wrap:wrap; gap:6px; margin-top:4px;}
+  .food-tag{background:var(--panel-raised); border:1px solid var(--line); color:var(--text); font-size:12px; padding:4px 10px; border-radius:20px;}
+
+  .form-grid{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px;}
+  .form-field label{font-size:10.5px; color:var(--muted); text-transform:uppercase; letter-spacing:0.05em; display:block; margin-bottom:4px;}
+  .form-field input{width:100%; background:var(--panel-raised); border:1px solid var(--line); border-radius:6px; color:var(--text); padding:9px 10px; font-family:'IBM Plex Mono',monospace; font-size:13.5px;}
+
+  canvas{width:100%; display:block;}
+
+  .log-entry{display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px solid #262b31; font-size:12.5px;}
+  .log-entry:last-child{border-bottom:none;}
+  .log-entry .d{color:var(--muted); font-family:'IBM Plex Mono',monospace; font-size:11.5px;}
+  .log-entry .vals{font-family:'IBM Plex Mono',monospace;}
+  .empty-note{color:var(--muted-dim); font-size:12.5px; text-align:center; padding:14px 0;}
+
+  .toast{position:fixed; bottom:78px; left:50%; transform:translateX(-50%) translateY(20px); background:var(--yellow); color:#1b1400; font-weight:700; font-size:12.5px; padding:9px 18px; border-radius:20px; opacity:0; transition:all .25s; z-index:100; pointer-events:none; white-space:nowrap;}
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  .divider-label{font-family:'IBM Plex Mono',monospace; font-size:10px; color:var(--muted-dim); text-transform:uppercase; letter-spacing:0.1em; margin:16px 0 8px 2px;}
+  .row-inline{display:flex; gap:8px; align-items:center;}
+  .row-inline input[type=date]{background:var(--panel-raised); border:1px solid var(--line); color:var(--text); border-radius:6px; padding:8px; font-family:'IBM Plex Mono',monospace; font-size:12.5px;}
+  .habit-row{display:flex; justify-content:space-between; align-items:center; padding:9px 0; border-bottom:1px solid #262b31;}
+  .habit-row:last-child{border-bottom:none;}
+  .habit-row .lbl{font-size:13.5px;}
+  .habit-row .sub{font-size:11px; color:var(--muted); margin-top:1px;}
+  .switch{width:42px; height:24px; border-radius:14px; background:var(--panel-raised); border:1px solid var(--line); position:relative; cursor:pointer; flex-shrink:0;}
+  .switch .knob{position:absolute; top:2px; left:2px; width:18px; height:18px; border-radius:50%; background:var(--muted-dim); transition:all .15s;}
+  .switch.on{background:var(--yellow-dim); border-color:var(--yellow);}
+  .switch.on .knob{left:20px; background:var(--yellow);}
+  .onboarding-overlay{
+    position:fixed; inset:0; z-index:200; background:rgba(10,11,13,0.92);
+    display:flex; align-items:center; justify-content:center; padding:20px;
+    backdrop-filter: blur(2px);
+  }
+  .onboarding-overlay.hidden{display:none;}
+  .onboarding-card{
+    background:var(--panel); border:1px solid var(--line); border-radius:14px;
+    padding:22px 18px; max-width:420px; width:100%; max-height:88vh; overflow-y:auto;
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ ONBOARDING / PROFILE SETUP ============ -->
+  <div id="onboarding" class="onboarding-overlay hidden">
+    <div class="onboarding-card">
+      <div class="eyebrow" style="margin-bottom:2px;">Training Log</div>
+      <h1 class="display" style="font-size:24px; margin:0 0 4px;"><span class="plate-mark" style="display:inline-block; vertical-align:-3px; margin-right:8px;"></span>Set Up Your Plan</h1>
+      <div style="font-size:13px; color:var(--muted); margin-bottom:16px; line-height:1.5;">This is a template built around a specific lean-muscle-gain program. Enter your own stats below — nothing here is shared with anyone else; it's saved only on this device.</div>
+
+      <div class="form-grid">
+        <div class="form-field" style="grid-column:1 / -1;"><label>Name (optional)</label><input type="text" id="ob-name" placeholder="Optional"></div>
+        <div class="form-field"><label>Height</label><input type="text" id="ob-height" placeholder="5'10&quot;"></div>
+        <div class="form-field"><label>Age</label><input type="number" id="ob-age" placeholder="28"></div>
+        <div class="form-field"><label>Current weight (lb)</label><input type="text" id="ob-weight" placeholder="155"></div>
+        <div class="form-field"><label>Target body fat %</label><input type="text" id="ob-bf" placeholder="12–18%"></div>
+        <div class="form-field"><label>Daily calorie target</label><input type="number" id="ob-calories" placeholder="2400"></div>
+        <div class="form-field"><label>Daily protein target (g)</label><input type="number" id="ob-protein" placeholder="150"></div>
+      </div>
+      <div style="font-size:11px; color:var(--muted-dim); margin-bottom:14px;">Not sure what targets to use? A common starting point is roughly 15–16 cal/lb bodyweight and ~1g protein per lb — adjust from there based on your weekly-average weight trend.</div>
+      <button class="btn-primary" style="width:100%; padding:12px;" id="ob-submit">Start My Plan</button>
+      <div id="ob-error" style="font-size:12px; color:var(--red); margin-top:8px; display:none;">Please fill in height, age, weight, calories, and protein at least.</div>
+    </div>
+  </div>
+
+  <div class="topbar">
+    <div class="eyebrow">Training Log · Est. today</div>
+    <h1><span class="plate-mark"></span>Rebuild</h1>
+  </div>
+
+  <main id="views">
+
+    <!-- ============ DASHBOARD ============ -->
+    <section class="view active" id="view-dashboard">
+
+      <div class="card">
+        <div class="card-title">Current Stats <span class="tag" id="edit-profile-btn" style="cursor:pointer;">Edit</span></div>
+        <div class="stat-grid">
+          <div class="stat"><div class="k">Height</div><div class="v" id="stat-height">—</div></div>
+          <div class="stat"><div class="k">Age</div><div class="v" id="stat-age">—</div></div>
+          <div class="stat"><div class="k">Starting weight</div><div class="v" id="stat-weight">—</div></div>
+          <div class="stat"><div class="k">Target BF%</div><div class="v yellow" id="stat-bf">—</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">The Goal</div>
+        <div style="font-size:13.5px; line-height:1.55; color:var(--muted);">
+          Build as much muscle as reasonably possible while keeping the waist and abs relatively lean.
+          <b style="color:var(--text)">No cutting phase to start</b> — priority is muscle, not leaning out.
+          5 days/week training, controlled lean-gaining approach.
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Daily Targets</div>
+        <div class="stat-grid">
+          <div class="stat"><div class="k">Calories</div><div class="v yellow" id="stat-cal-dash">—</div></div>
+          <div class="stat"><div class="k">Protein</div><div class="v yellow" id="stat-protein-dash">—</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Weekly Schedule</div>
+        <div class="schedule-row"><div class="day">Mon</div><div class="what">Upper A</div></div>
+        <div class="schedule-row"><div class="day">Tue</div><div class="what">Lower A</div></div>
+        <div class="schedule-row"><div class="day">Wed</div><div class="what">Rest <span class="pill rest">optional walk</span></div></div>
+        <div class="schedule-row"><div class="day">Thu</div><div class="what">Upper B</div></div>
+        <div class="schedule-row"><div class="day">Fri</div><div class="what">Lower B</div></div>
+        <div class="schedule-row"><div class="day">Sat</div><div class="what">Arms/delts + cardio <span class="pill optional">optional</span></div></div>
+        <div class="schedule-row"><div class="day">Sun</div><div class="what">Rest</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Main Priorities</div>
+        <ul class="checklist" id="priorities-list"></ul>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Program Start Date <span class="tag" id="db-phase-tag">—</span></div>
+        <div class="row-inline">
+          <input type="date" id="program-start-input">
+          <button class="btn-primary" style="flex:0 0 auto; padding:8px 16px;" id="save-start-btn">Set</button>
+          <button class="btn-small" style="flex:0 0 auto; padding:8px 12px;" id="clear-start-btn">Clear</button>
+        </div>
+        <div style="font-size:11.5px; color:var(--muted); margin-top:8px;">Drives the phase banner on the Workout tab (first 4 weeks = reduced volume).</div>
+      </div>
+
+    </section>
+
+    <!-- ============ WORKOUT ============ -->
+    <section class="view" id="view-workout">
+
+      <div class="phase-banner">
+        <div class="lbl" id="phase-label">Set your start date on Dashboard</div>
+        <div class="note" id="phase-note">This banner tells you how many sets and how close to failure to train, based on how many weeks you've been back.</div>
+        <span class="rir" id="phase-rir"></span>
+      </div>
+
+      <div class="day-chips" id="day-chips"></div>
+
+      <div id="workout-day-content"></div>
+
+    </section>
+
+    <!-- ============ NUTRITION ============ -->
+    <section class="view" id="view-nutrition">
+
+      <div class="card">
+        <div class="card-title">Starting Targets</div>
+        <div class="stat-grid">
+          <div class="stat"><div class="k">Calories</div><div class="v yellow" id="nutri-cal">—</div></div>
+          <div class="stat"><div class="k">Protein</div><div class="v yellow" id="nutri-protein">—</div></div>
+          <div class="stat"><div class="k">Fat</div><div class="v" id="nutri-fat">—</div></div>
+          <div class="stat"><div class="k">Carbs</div><div class="v" id="nutri-carbs">—</div></div>
+        </div>
+        <div style="font-size:12px; color:var(--muted-dim); margin-top:10px;">Starting point, not permanent — adjust from actual weekly-average weight trend (see Progress tab).</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Adjustment Rule</div>
+        <table>
+          <tr><td>No gain for 2–3 weeks</td><td class="mono" style="color:var(--green); text-align:right;">+100–150 cal/day</td></tr>
+          <tr><td>Gaining 1+ lb/week</td><td class="mono" style="color:var(--red); text-align:right;">−100–200 cal/day</td></tr>
+          <tr><td>Target rate of gain</td><td class="mono" style="color:var(--yellow); text-align:right;">0.25–0.5 lb/wk</td></tr>
+        </table>
+      </div>
+
+      <details class="section">
+        <summary>Meal-building formula</summary>
+        <div class="body">
+          <b>Protein + carb + vegetable + some fat.</b> Don't chase a "perfect" bodybuilding diet — hit the formula consistently.
+          <div class="divider-label">Protein</div>
+          <div class="food-tags"><span class="food-tag">Eggs</span><span class="food-tag">Chicken</span><span class="food-tag">Ground beef/turkey</span><span class="food-tag">Tuna</span><span class="food-tag">Greek yogurt</span><span class="food-tag">Cottage cheese</span><span class="food-tag">Milk</span><span class="food-tag">Whey</span><span class="food-tag">Beans</span></div>
+          <div class="divider-label">Carbs</div>
+          <div class="food-tags"><span class="food-tag">Rice</span><span class="food-tag">Potatoes</span><span class="food-tag">Oatmeal</span><span class="food-tag">Pasta</span><span class="food-tag">Bread</span><span class="food-tag">Tortillas</span><span class="food-tag">Fruit</span></div>
+          <div class="divider-label">Fats</div>
+          <div class="food-tags"><span class="food-tag">Peanut butter</span><span class="food-tag">Olive oil</span><span class="food-tag">Eggs</span><span class="food-tag">Cheese</span><span class="food-tag">Nuts</span><span class="food-tag">Avocado</span></div>
+        </div>
+      </details>
+
+      <details class="section">
+        <summary>Example 2,400-cal day</summary>
+        <div class="body">
+          <div style="font-size:11.5px; color:var(--muted-dim); margin-bottom:10px;">Fixed example at ~2,400 cal — scale portions up or down to match your own target above.</div>
+          <b>Breakfast</b> — 3 eggs, ¾–1 cup oats, milk, banana, 1 tbsp peanut butter <span class="mono" style="color:var(--muted-dim);">(~650 cal / ~30g)</span><br><br>
+          <b>Lunch</b> — 6oz chicken, 1.5 cups rice, vegetables, salsa, 1oz cheese <span class="mono" style="color:var(--muted-dim);">(~700 cal / ~55g)</span><br><br>
+          <b>Pre-workout</b> — Greek yogurt, banana, granola <span class="mono" style="color:var(--muted-dim);">(~350 cal / ~20g)</span><br><br>
+          <b>Dinner</b> — 5–6oz ground beef, ~12oz potatoes, vegetables, olive oil <span class="mono" style="color:var(--muted-dim);">(~600 cal / ~40g)</span><br><br>
+          <b>Before bed</b> — Greek yogurt, berries <span class="mono" style="color:var(--muted-dim);">(~200 cal / ~20g)</span><br><br>
+          <div style="border-top:1px solid var(--line); padding-top:8px; color:var(--text);">Total: <b>~2,400–2,500 cal · ~165g protein</b></div>
+        </div>
+      </details>
+
+      <details class="section">
+        <summary>Cheap foods to build around</summary>
+        <div class="body">
+          Eggs, chicken thighs, ground beef, tuna, milk, Greek yogurt, cottage cheese, beans, whey, rice, potatoes, oats, pasta, bread, bananas, frozen fruit, frozen mixed vegetables, frozen broccoli, canned green beans, carrots, cabbage.
+          <br><br>Core stack: <b>rice + chicken + eggs + oats + potatoes + beans + dairy + frozen vegetables.</b>
+        </div>
+      </details>
+
+    </section>
+
+    <!-- ============ PROGRESS ============ -->
+    <section class="view" id="view-progress">
+
+      <div class="card">
+        <div class="card-title">Log Today</div>
+        <div class="row-inline" style="margin-bottom:10px;">
+          <input type="date" id="log-date" style="flex:1;">
+        </div>
+        <div class="form-grid">
+          <div class="form-field"><label>Bodyweight (lb)</label><input type="number" step="0.1" id="log-weight" placeholder="156.4"></div>
+          <div class="form-field"><label>Waist (in)</label><input type="number" step="0.1" id="log-waist" placeholder="32.5"></div>
+          <div class="form-field"><label>Calories</label><input type="number" id="log-calories" placeholder="2400"></div>
+          <div class="form-field"><label>Protein (g)</label><input type="number" id="log-protein" placeholder="150"></div>
+        </div>
+        <button class="btn-primary" style="width:100%; padding:10px;" id="save-log-btn">Save entry</button>
+        <div style="font-size:11px; color:var(--muted-dim); margin-top:6px;">Weigh in fasted, after the bathroom, same conditions daily. Judge trend by the weekly average, not one day.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Weight Trend <span class="tag" id="weekly-avg-tag">—</span></div>
+        <canvas id="weight-canvas" height="120"></canvas>
+        <div style="font-size:11px; color:var(--muted-dim); margin-top:6px;">Last up to 14 logged entries. Bar = daily weight.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Recent Entries <span class="tag" id="clear-all-log-btn" style="cursor:pointer;">Clear all</span></div>
+        <div id="progress-log-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Monthly Progress Photos</div>
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:8px;">Front / side / back, same lighting &amp; distance each time. Mark when taken this month.</div>
+        <div class="habit-row"><div><div class="lbl">Photos taken this month</div><div class="sub" id="photo-last-date">Not logged yet</div></div>
+          <div class="switch" id="photo-switch"><div class="knob"></div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Baseline (set once)</div>
+        <div class="form-grid">
+          <div class="form-field"><label>Weight (lb)</label><input type="number" step="0.1" id="base-weight"></div>
+          <div class="form-field"><label>Waist (in)</label><input type="number" step="0.1" id="base-waist"></div>
+          <div class="form-field"><label>Chest (in)</label><input type="number" step="0.1" id="base-chest"></div>
+          <div class="form-field"><label>Upper arm (in)</label><input type="number" step="0.1" id="base-arm"></div>
+        </div>
+        <button class="btn-small" style="width:100%; padding:9px;" id="save-baseline-btn">Save baseline</button>
+      </div>
+
+    </section>
+
+    <!-- ============ GUIDE ============ -->
+    <section class="view" id="view-guide">
+
+      <div class="card">
+        <div class="card-title">First 4 Weeks — Re-entry</div>
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">Training has been inconsistent for years, so volume ramps in rather than starting at full intensity.</div>
+        <table>
+          <tr><th>Phase</th><th>Sets</th><th>RIR</th></tr>
+          <tr><td>Weeks 1–2</td><td class="mono">~2 / exercise</td><td class="mono" style="color:var(--yellow);">3–4</td></tr>
+          <tr><td>Weeks 3–4</td><td class="mono">Ramp to full</td><td class="mono" style="color:var(--yellow);">2–3</td></tr>
+          <tr><td>Week 5+</td><td class="mono">Full prescribed</td><td class="mono" style="color:var(--yellow);">1–3</td></tr>
+        </table>
+        <div style="font-size:12px; color:var(--muted-dim); margin-top:10px;">Weeks 1–2 are about relearning technique, not pushing hard. Isolation work can occasionally reach failure once at full volume — keep squats/deadlifts away from failure routinely.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Double Progression</div>
+        <div style="font-size:13px; color:var(--text); font-weight:600; margin-bottom:8px;">More reps → more weight → more reps → more weight</div>
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px;">Example: incline dumbbell press, target 8–12 reps.</div>
+        <table>
+          <tr><th>Session</th><th>Sets × Reps</th><th>Weight</th></tr>
+          <tr><td>1</td><td class="mono">8, 8, 7</td><td class="mono">50 lb</td></tr>
+          <tr><td>...</td><td class="mono">building</td><td class="mono">50 lb</td></tr>
+          <tr><td>N</td><td class="mono" style="color:var(--green);">12, 12, 12</td><td class="mono">50 lb</td></tr>
+          <tr><td>N+1</td><td class="mono">8, 8, 7</td><td class="mono" style="color:var(--yellow);">55 lb ↑</td></tr>
+        </table>
+        <div style="font-size:12px; color:var(--muted-dim); margin-top:10px;">Stay at a weight until every set hits the top of the rep range, then move up and repeat. Long-term overload while keeping technique intact.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Roadmap</div>
+        <div class="schedule-row"><div class="day">Mo 0–3</div><div class="what">Rebuild — relearn lifts, strength returns, build consistency</div></div>
+        <div class="schedule-row"><div class="day">Mo 3–6</div><div class="what">Build — visible chest/shoulder/arm growth, wider back</div></div>
+        <div class="schedule-row"><div class="day">Mo 6–12</div><div class="what">Major visible change</div></div>
+        <div class="schedule-row"><div class="day">Yr 2+</div><div class="what">Slower gains, refine weak points</div></div>
+      </div>
+
+    </section>
+
+    <!-- ============ RECOVERY ============ -->
+    <section class="view" id="view-recovery">
+
+      <div class="card">
+        <div class="card-title">Today's Habits</div>
+        <div class="habit-row"><div><div class="lbl">Creatine — 5g</div><div class="sub">Every day, no loading phase</div></div><div class="switch" id="habit-creatine"><div class="knob"></div></div></div>
+        <div class="habit-row"><div><div class="lbl">Slept 7–9 hrs</div><div class="sub">Recovery is part of the program</div></div><div class="switch" id="habit-sleep"><div class="knob"></div></div></div>
+        <div class="habit-row"><div><div class="lbl">Cardio session</div><div class="sub">Target: 2–3× 20–30 min / week</div></div><div class="switch" id="habit-cardio"><div class="knob"></div></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Supplements</div>
+        <table>
+          <tr><td><b style="color:var(--text)">Creatine monohydrate</b></td><td class="mono" style="text-align:right; color:var(--yellow);">5g / day</td></tr>
+          <tr><td><b style="color:var(--text)">Whey protein</b></td><td style="text-align:right; color:var(--muted);">to hit protein target</td></tr>
+          <tr><td><b style="color:var(--text)">Caffeine</b></td><td style="text-align:right; color:var(--muted);">optional, pre-training</td></tr>
+        </table>
+        <div style="font-size:12px; color:var(--muted-dim); margin-top:10px;">Not needed: BCAAs, testosterone boosters, mass gainers, fat burners, "anabolic" stacks.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Cardio</div>
+        <div style="font-size:13.5px; color:var(--muted);">2–3 sessions/week, 20–30 min each — walking, incline treadmill, bike, or elliptical. For cardiovascular health, not to burn off food.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Sleep</div>
+        <div class="stat"><div class="k">Target</div><div class="v yellow">7–9 hrs / night</div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Reset This Device</div>
+        <div style="font-size:12.5px; color:var(--muted); margin-bottom:10px; line-height:1.5;">Wipes your profile, logged sets, bodyweight entries, and checklists on this browser only — for starting fresh or handing this off to someone else.</div>
+        <button class="btn-small" style="width:100%; padding:9px; color:var(--red);" id="reset-all-btn">Erase all data on this device</button>
+      </div>
+
+    </section>
+
+  </main>
+
+  <nav class="tabs" id="tabs">
+    <button class="tab-btn active" data-view="dashboard"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>Home</button>
+    <button class="tab-btn" data-view="workout"><svg viewBox="0 0 24 24"><path d="M4 8v8M20 8v8M2 10v4M22 10v4M6 12h12"/></svg>Workout</button>
+    <button class="tab-btn" data-view="nutrition"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M9 3l1 3M15 3l-1 3"/></svg>Food</button>
+    <button class="tab-btn" data-view="progress"><svg viewBox="0 0 24 24"><path d="M4 20V10M11 20V4M18 20v-7"/></svg>Progress</button>
+    <button class="tab-btn" data-view="guide"><svg viewBox="0 0 24 24"><path d="M4 4h11a2 2 0 012 2v14l-6.5-3L4 20V4z"/></svg>Guide</button>
+    <button class="tab-btn" data-view="recovery"><svg viewBox="0 0 24 24"><path d="M21 12.5A8.5 8.5 0 1111.5 3 6.5 6.5 0 0021 12.5z"/></svg>Recover</button>
+  </nav>
+
+  <div class="toast" id="toast">Saved</div>
+</div>
+
+<script>
+/* ---------------- storage helpers (localStorage-backed) ---------------- */
+const LS_PREFIX = 'rebuild-dashboard:';
+async function sGet(key, fallback){
+  try{
+    const raw = localStorage.getItem(LS_PREFIX+key);
+    return raw !== null ? JSON.parse(raw) : fallback;
+  }catch(e){ console.error('storage read failed', key, e); return fallback; }
+}
+async function sSet(key, value){
+  try{
+    localStorage.setItem(LS_PREFIX+key, JSON.stringify(value));
+    return true;
+  }catch(e){
+    console.error('storage save failed', key, e);
+    return false;
+  }
+}
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1400);
+}
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+
+/* ---------------- tab nav ---------------- */
+document.getElementById('tabs').addEventListener('click', (e)=>{
+  const btn = e.target.closest('.tab-btn');
+  if(!btn) return;
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+btn.dataset.view).classList.add('active');
+});
+
+/* ---------------- priorities checklist ---------------- */
+function getPriorities(profile){
+  return [
+    "Train 4–5 days consistently",
+    "Progressively get stronger",
+    `Eat ~${profile.calories} calories initially`,
+    `Get ≥${profile.protein}g protein/day`,
+    "Gain ~0.25–0.5 lb/week",
+    "Sleep 7–9 hours",
+    "Keep body fat under control",
+    "Track weight and gym performance"
+  ];
+}
+async function initPriorities(profile){
+  const PRIORITIES = getPriorities(profile);
+  let state = await sGet('priorities-checklist', PRIORITIES.map(()=>false));
+  if(state.length !== PRIORITIES.length) state = PRIORITIES.map(()=>false);
+  const list = document.getElementById('priorities-list');
+  list.innerHTML = '';
+  PRIORITIES.forEach((text, i)=>{
+    const li = document.createElement('li');
+    if(state[i]) li.classList.add('checked');
+    li.innerHTML = `<input type="checkbox" data-i="${i}" ${state[i]?'checked':''}><span class="num">${i+1}</span><span>${text}</span>`;
+    list.appendChild(li);
+  });
+  list.addEventListener('change', async (e)=>{
+    if(e.target.type !== 'checkbox') return;
+    const i = +e.target.dataset.i;
+    state[i] = e.target.checked;
+    e.target.closest('li').classList.toggle('checked', e.target.checked);
+    await sSet('priorities-checklist', state);
+  });
+}
+
+/* ---------------- phase / program start ---------------- */
+function computePhase(startStr){
+  if(!startStr) return {label:'No start date set', note:'Set your program start date on the Dashboard to see reduced-volume guidance for weeks 1–4.', rir:''};
+  const start = new Date(startStr+'T00:00:00');
+  const now = new Date();
+  const days = Math.floor((now - start)/86400000);
+  if(days < 0) return {label:'Starts '+startStr, note:'Program hasn\'t begun yet.', rir:''};
+  const week = Math.floor(days/7)+1;
+  if(week<=2) return {label:`Week ${week} of 2 — Re-entry`, note:'~2 sets per exercise. Focus on technique and relearning movements.', rir:'3–4 RIR'};
+  if(week<=4) return {label:`Week ${week} — Ramp-up`, note:'Gradually move toward the prescribed set counts below.', rir:'2–3 RIR'};
+  return {label:`Week ${week} — Full Program`, note:'Full prescribed volume. Isolation work can occasionally reach failure — keep squats/deadlifts away from failure.', rir:'1–3 RIR'};
+}
+async function initPhase(){
+  const start = await sGet('program-start', null);
+  document.getElementById('program-start-input').value = start || '';
+  renderPhase(start);
+  document.getElementById('save-start-btn').addEventListener('click', async ()=>{
+    const v = document.getElementById('program-start-input').value;
+    if(!v){ showToast('Pick a date first'); return; }
+    renderPhase(v);
+    const ok = await sSet('program-start', v);
+    showToast(ok ? 'Start date set' : 'Saved on this device only — browser storage blocked');
+  });
+  document.getElementById('clear-start-btn').addEventListener('click', async ()=>{
+    document.getElementById('program-start-input').value = '';
+    renderPhase(null);
+    const ok = await sSet('program-start', null);
+    showToast(ok ? 'Start date cleared' : 'Cleared on this device only — browser storage blocked');
+  });
+}
+function renderPhase(start){
+  const p = computePhase(start);
+  document.getElementById('phase-label').textContent = p.label;
+  document.getElementById('phase-note').textContent = p.note;
+  document.getElementById('phase-rir').textContent = p.rir;
+  document.getElementById('phase-rir').style.display = p.rir ? 'inline-block':'none';
+  document.getElementById('db-phase-tag').textContent = p.label.split(' — ')[0];
+}
+
+/* ---------------- workout data ---------------- */
+const WORKOUT = {
+  mon: {name:'Upper A', exercises:[
+    {id:'mon1', name:'Barbell bench press', sets:3, reps:'5–8'},
+    {id:'mon2', name:'Incline dumbbell press', sets:3, reps:'8–12'},
+    {id:'mon3', name:'Lat pulldown / assisted pull-up', sets:3, reps:'8–12'},
+    {id:'mon4', name:'Chest-supported row', sets:3, reps:'8–12'},
+    {id:'mon5', name:'Dumbbell lateral raise', sets:3, reps:'12–20'},
+    {id:'mon6', name:'Cable triceps pushdown', sets:3, reps:'10–15'},
+    {id:'mon7', name:'Dumbbell / cable curl', sets:3, reps:'10–15'},
+  ]},
+  tue: {name:'Lower A', exercises:[
+    {id:'tue1', name:'Squat', sets:3, reps:'5–8'},
+    {id:'tue2', name:'Leg press', sets:3, reps:'8–12'},
+    {id:'tue3', name:'Romanian deadlift', sets:3, reps:'6–10'},
+    {id:'tue4', name:'Leg curl', sets:3, reps:'10–15'},
+    {id:'tue5', name:'Standing calf raise', sets:3, reps:'8–15'},
+    {id:'tue6', name:'Cable crunch', sets:3, reps:'10–15'},
+  ]},
+  wed: {rest:true, note:'No lifting. Optional 20–40 minute walk.'},
+  thu: {name:'Upper B', exercises:[
+    {id:'thu1', name:'Pull-ups / lat pulldown', sets:3, reps:'6–10'},
+    {id:'thu2', name:'Seated cable row', sets:3, reps:'8–12'},
+    {id:'thu3', name:'Single-arm lat pulldown', sets:2, reps:'10–15'},
+    {id:'thu4', name:'Incline barbell / Smith press', sets:3, reps:'6–10'},
+    {id:'thu5', name:'Cable / machine fly', sets:2, reps:'10–15'},
+    {id:'thu6', name:'Machine / dumbbell shoulder press', sets:3, reps:'6–10'},
+    {id:'thu7', name:'Lateral raise', sets:3, reps:'12–20'},
+    {id:'thu8', name:'EZ-bar curl', sets:3, reps:'8–12'},
+    {id:'thu9', name:'Overhead cable triceps extension', sets:3, reps:'10–15'},
+  ]},
+  fri: {name:'Lower B', exercises:[
+    {id:'fri1', name:'Hack squat / front squat', sets:3, reps:'6–10'},
+    {id:'fri2', name:'Bulgarian split squat', sets:2, reps:'8–12 each leg'},
+    {id:'fri3', name:'Romanian deadlift OR hip thrust', sets:3, reps:'8–12'},
+    {id:'fri4', name:'Seated leg curl', sets:3, reps:'10–15'},
+    {id:'fri5', name:'Seated calf raise', sets:3, reps:'10–20'},
+    {id:'fri6', name:'Hanging leg raise', sets:3, reps:'8–15'},
+  ]},
+  sat: {name:'Optional — Arms/Delts + Cardio', optional:true, exercises:[
+    {id:'sat1', name:'Lateral raises', sets:3, reps:'15–20'},
+    {id:'sat2', name:'Cable curls', sets:3, reps:'10–15'},
+    {id:'sat3', name:'Triceps pushdowns', sets:3, reps:'10–15'},
+    {id:'sat4', name:'Rear-delt fly', sets:3, reps:'15–20'},
+  ], note:'Plus 20–30 min easy cardio. Skip entirely if tired or sore — this day is optional.'},
+  sun: {rest:true, note:'No lifting.'}
+};
+const DAY_ORDER = ['mon','tue','wed','thu','fri','sat','sun'];
+const DAY_LABEL = {mon:'Mon',tue:'Tue',wed:'Wed',thu:'Thu',fri:'Fri',sat:'Sat',sun:'Sun'};
+
+let workoutHistory = {};
+let activeDay = DAY_ORDER[new Date().getDay()===0?6:new Date().getDay()-1]; // Mon=0 index alignment
+
+async function initWorkout(){
+  workoutHistory = await sGet('workout-history', {});
+  const chips = document.getElementById('day-chips');
+  chips.innerHTML = '';
+  DAY_ORDER.forEach(d=>{
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (d===activeDay?' active':'');
+    chip.textContent = DAY_LABEL[d];
+    chip.dataset.day = d;
+    chip.addEventListener('click', ()=>{
+      activeDay = d;
+      document.querySelectorAll('.chip').forEach(c=>c.classList.remove('active'));
+      chip.classList.add('active');
+      renderWorkoutDay();
+    });
+    chips.appendChild(chip);
+  });
+  renderWorkoutDay();
+}
+
+function lastSessionText(exId){
+  const hist = workoutHistory[exId];
+  if(!hist || !hist.length) return 'No sessions logged yet';
+  const last = hist[hist.length-1];
+  const setsStr = last.sets.map(s=>`${s.weight||'-'}×${s.reps||'-'}`).join(', ');
+  return `Last (${last.date}): ${setsStr}`;
+}
+
+function renderWorkoutDay(){
+  const container = document.getElementById('workout-day-content');
+  const day = WORKOUT[activeDay];
+  container.innerHTML = '';
+
+  if(day.rest){
+    container.innerHTML = `<div class="rest-msg"><div class="display">Rest Day</div><div>${day.note}</div></div>`;
+    return;
+  }
+
+  const heading = document.createElement('div');
+  heading.className = 'divider-label';
+  heading.textContent = day.name + (day.optional ? ' (optional)' : '');
+  container.appendChild(heading);
+
+  if(day.optional){
+    const note = document.createElement('div');
+    note.style.cssText = 'font-size:12px;color:var(--muted-dim);margin-bottom:10px;';
+    note.textContent = day.note;
+    container.appendChild(note);
+  }
+
+  day.exercises.forEach(ex=>{
+    const card = document.createElement('div');
+    card.className = 'ex-card';
+    card.innerHTML = `
+      <div class="ex-head">
+        <div class="ex-name">${ex.name}</div>
+        <div class="ex-target">${ex.sets} × ${ex.reps}</div>
+      </div>
+      <div class="ex-last" data-lastfor="${ex.id}">${lastSessionText(ex.id)}</div>
+      <div class="set-rows" data-rowsfor="${ex.id}"></div>
+      <div class="ex-actions">
+        <button class="btn-small" data-add="${ex.id}">+ Add set</button>
+        <button class="btn-primary" data-save="${ex.id}" data-sets="${ex.sets}">Save session</button>
+      </div>
+      <div class="ex-actions" style="margin-top:6px;">
+        <button class="btn-small" data-clear="${ex.id}" style="color:var(--red); flex:0 0 auto; padding:6px 10px;">Clear log</button>
+      </div>
+    `;
+    container.appendChild(card);
+    const rowsEl = card.querySelector(`[data-rowsfor="${ex.id}"]`);
+    for(let i=0;i<ex.sets;i++) addSetRow(rowsEl, i+1);
+  });
+
+  container.addEventListener('click', handleWorkoutClick);
+}
+
+function addSetRow(rowsEl, idx){
+  const row = document.createElement('div');
+  row.className = 'set-row';
+  row.innerHTML = `
+    <span class="set-idx">${idx}</span>
+    <input type="number" step="0.5" placeholder="weight" class="w-input">
+    <span class="x">×</span>
+    <input type="number" placeholder="reps" class="r-input">
+  `;
+  rowsEl.appendChild(row);
+}
+
+async function handleWorkoutClick(e){
+  const addBtn = e.target.closest('[data-add]');
+  const saveBtn = e.target.closest('[data-save]');
+  const clearBtn = e.target.closest('[data-clear]');
+  if(addBtn){
+    const rowsEl = document.querySelector(`[data-rowsfor="${addBtn.dataset.add}"]`);
+    addSetRow(rowsEl, rowsEl.children.length+1);
+    return;
+  }
+  if(saveBtn){
+    const exId = saveBtn.dataset.save;
+    const rowsEl = document.querySelector(`[data-rowsfor="${exId}"]`);
+    const sets = Array.from(rowsEl.children).map(row=>({
+      weight: row.querySelector('.w-input').value,
+      reps: row.querySelector('.r-input').value
+    })).filter(s=>s.weight || s.reps);
+    if(!sets.length){ showToast('Enter at least one set'); return; }
+    if(!workoutHistory[exId]) workoutHistory[exId] = [];
+    workoutHistory[exId].push({date: todayStr(), sets});
+    if(workoutHistory[exId].length > 12) workoutHistory[exId].shift();
+    document.querySelector(`[data-lastfor="${exId}"]`).textContent = lastSessionText(exId);
+    const ok = await sSet('workout-history', workoutHistory);
+    showToast(ok ? 'Session saved' : 'Saved on this device only — browser storage blocked');
+  }
+  if(clearBtn){
+    const exId = clearBtn.dataset.clear;
+    if(!workoutHistory[exId] || !workoutHistory[exId].length){ showToast('Nothing to clear'); return; }
+    workoutHistory[exId] = [];
+    document.querySelector(`[data-lastfor="${exId}"]`).textContent = lastSessionText(exId);
+    const ok = await sSet('workout-history', workoutHistory);
+    showToast(ok ? 'Log cleared for this exercise' : 'Cleared on this device only — browser storage blocked');
+  }
+}
+
+/* ---------------- progress tab ---------------- */
+let progressLog = [];
+async function initProgress(){
+  progressLog = await sGet('progress-log', []);
+  document.getElementById('log-date').value = todayStr();
+
+  document.getElementById('save-log-btn').addEventListener('click', async ()=>{
+    const date = document.getElementById('log-date').value || todayStr();
+    const entry = {
+      date,
+      weight: document.getElementById('log-weight').value,
+      waist: document.getElementById('log-waist').value,
+      calories: document.getElementById('log-calories').value,
+      protein: document.getElementById('log-protein').value
+    };
+    if(!entry.weight && !entry.waist && !entry.calories && !entry.protein){
+      showToast('Enter at least one value'); return;
+    }
+    const existingIdx = progressLog.findIndex(e=>e.date===date);
+    if(existingIdx >= 0) progressLog[existingIdx] = entry;
+    else progressLog.push(entry);
+    progressLog.sort((a,b)=>a.date.localeCompare(b.date));
+    if(progressLog.length > 60) progressLog = progressLog.slice(-60);
+    renderProgress();
+    const ok = await sSet('progress-log', progressLog);
+    showToast(ok ? 'Entry saved' : 'Saved on this device only — browser storage blocked');
+  });
+
+  document.getElementById('clear-all-log-btn').addEventListener('click', async ()=>{
+    if(!progressLog.length){ showToast('Nothing to clear'); return; }
+    progressLog = [];
+    renderProgress();
+    const ok = await sSet('progress-log', progressLog);
+    showToast(ok ? 'All entries cleared' : 'Cleared on this device only — browser storage blocked');
+  });
+
+  // baseline
+  const baseline = await sGet('baseline', {});
+  if(baseline.weight) document.getElementById('base-weight').value = baseline.weight;
+  if(baseline.waist) document.getElementById('base-waist').value = baseline.waist;
+  if(baseline.chest) document.getElementById('base-chest').value = baseline.chest;
+  if(baseline.arm) document.getElementById('base-arm').value = baseline.arm;
+  document.getElementById('save-baseline-btn').addEventListener('click', async ()=>{
+    const b = {
+      weight: document.getElementById('base-weight').value,
+      waist: document.getElementById('base-waist').value,
+      chest: document.getElementById('base-chest').value,
+      arm: document.getElementById('base-arm').value
+    };
+    await sSet('baseline', b);
+    showToast('Baseline saved');
+  });
+
+  // photo tracker
+  const photoLog = await sGet('photo-log', {lastDate:null});
+  const photoSwitch = document.getElementById('photo-switch');
+  const photoLastDate = document.getElementById('photo-last-date');
+  function renderPhotoState(){
+    const taken = photoLog.lastDate && sameMonth(photoLog.lastDate, todayStr());
+    photoSwitch.classList.toggle('on', !!taken);
+    photoLastDate.textContent = photoLog.lastDate ? ('Last taken: '+photoLog.lastDate) : 'Not logged yet';
+  }
+  function sameMonth(d1,d2){ return d1.slice(0,7)===d2.slice(0,7); }
+  renderPhotoState();
+  photoSwitch.addEventListener('click', async ()=>{
+    const isOn = photoSwitch.classList.contains('on');
+    photoLog.lastDate = isOn ? null : todayStr();
+    await sSet('photo-log', photoLog);
+    renderPhotoState();
+  });
+
+  document.getElementById('progress-log-list').addEventListener('click', async (e)=>{
+    const delBtn = e.target.closest('[data-del]');
+    if(!delBtn) return;
+    const date = delBtn.dataset.del;
+    progressLog = progressLog.filter(x=>x.date !== date);
+    renderProgress();
+    const ok = await sSet('progress-log', progressLog);
+    showToast(ok ? 'Entry removed' : 'Removed on this device only — browser storage blocked');
+  });
+
+  renderProgress();
+}
+
+function weeklyAverage(){
+  if(!progressLog.length) return null;
+  const last7 = progressLog.slice(-7).filter(e=>e.weight);
+  if(!last7.length) return null;
+  const sum = last7.reduce((a,e)=>a+parseFloat(e.weight),0);
+  return (sum/last7.length).toFixed(1);
+}
+
+function renderProgress(){
+  const avg = weeklyAverage();
+  document.getElementById('weekly-avg-tag').textContent = avg ? (avg+' lb avg') : 'no data';
+
+  // list
+  const list = document.getElementById('progress-log-list');
+  if(!progressLog.length){
+    list.innerHTML = '<div class="empty-note">No entries yet — log today\'s stats above.</div>';
+  } else {
+    list.innerHTML = '';
+    progressLog.slice().reverse().slice(0,10).forEach(e=>{
+      const row = document.createElement('div');
+      row.className = 'log-entry';
+      const parts = [];
+      if(e.weight) parts.push(e.weight+'lb');
+      if(e.waist) parts.push(e.waist+'"');
+      if(e.calories) parts.push(e.calories+'cal');
+      if(e.protein) parts.push(e.protein+'g');
+      row.innerHTML = `<span class="d">${e.date}</span><span class="vals">${parts.join(' · ')} <button data-del="${e.date}" style="background:none;border:none;color:var(--red);font-size:14px;padding:0 0 0 8px;cursor:pointer;">×</button></span>`;
+      list.appendChild(row);
+    });
+  }
+
+  // canvas chart
+  const canvas = document.getElementById('weight-canvas');
+  const ctx = canvas.getContext('2d');
+  const dpr = window.devicePixelRatio || 1;
+  const cssWidth = canvas.parentElement.clientWidth - 28;
+  canvas.width = cssWidth * dpr;
+  canvas.height = 120 * dpr;
+  canvas.style.width = cssWidth+'px';
+  ctx.scale(dpr,dpr);
+  ctx.clearRect(0,0,cssWidth,120);
+
+  const weighed = progressLog.filter(e=>e.weight).slice(-14);
+  if(!weighed.length){
+    ctx.fillStyle = '#5f656d';
+    ctx.font = '12px Inter';
+    ctx.fillText('No bodyweight data yet', 4, 60);
+    return;
+  }
+  const vals = weighed.map(e=>parseFloat(e.weight));
+  const min = Math.min(...vals) - 1;
+  const max = Math.max(...vals) + 1;
+  const range = max-min || 1;
+  const barW = cssWidth/weighed.length;
+  weighed.forEach((e,i)=>{
+    const v = parseFloat(e.weight);
+    const h = ((v-min)/range) * 90;
+    const x = i*barW + barW*0.2;
+    const w = barW*0.6;
+    const y = 100-h;
+    ctx.fillStyle = i===weighed.length-1 ? '#f0b429' : '#5b8aa6';
+    ctx.fillRect(x, y, w, h);
+  });
+  ctx.fillStyle = '#8b929b';
+  ctx.font = '10px "IBM Plex Mono"';
+  ctx.fillText(min.toFixed(0)+'lb', 2, 112);
+  ctx.textAlign = 'right';
+  ctx.fillText(max.toFixed(0)+'lb', cssWidth-2, 12);
+  ctx.textAlign = 'left';
+}
+
+/* ---------------- recovery habits ---------------- */
+async function initHabits(){
+  const today = todayStr();
+  let habitLog = await sGet('habit-log', {});
+  if(!habitLog[today]) habitLog[today] = {creatine:false, sleep:false, cardio:false};
+  const map = {creatine:'habit-creatine', sleep:'habit-sleep', cardio:'habit-cardio'};
+  Object.keys(map).forEach(k=>{
+    const el = document.getElementById(map[k]);
+    el.classList.toggle('on', !!habitLog[today][k]);
+    el.addEventListener('click', async ()=>{
+      habitLog[today][k] = !habitLog[today][k];
+      el.classList.toggle('on', habitLog[today][k]);
+      await sSet('habit-log', habitLog);
+    });
+  });
+
+  document.getElementById('reset-all-btn').addEventListener('click', ()=>{
+    if(!confirm('This erases everything saved on this device — profile, logged sets, weigh-ins, checklists. This cannot be undone. Continue?')) return;
+    Object.keys(localStorage).filter(k=>k.startsWith(LS_PREFIX)).forEach(k=>localStorage.removeItem(k));
+    location.reload();
+  });
+}
+
+/* ---------------- profile / onboarding ---------------- */
+function computeMacros(calories, protein){
+  const fat = Math.round((calories * 0.26) / 9);
+  const proteinCals = protein * 4;
+  const fatCals = fat * 9;
+  const carbs = Math.max(0, Math.round((calories - proteinCals - fatCals) / 4));
+  return {fat, carbs};
+}
+function renderProfile(profile){
+  document.getElementById('stat-height').textContent = profile.height || '—';
+  document.getElementById('stat-age').textContent = profile.age || '—';
+  document.getElementById('stat-weight').textContent = profile.weight ? (profile.weight+' lb') : '—';
+  document.getElementById('stat-bf').textContent = profile.bf || '—';
+  document.getElementById('stat-cal-dash').textContent = profile.calories ? ('~'+profile.calories) : '—';
+  document.getElementById('stat-protein-dash').textContent = profile.protein ? ('≥'+profile.protein+'g') : '—';
+  document.getElementById('nutri-cal').textContent = profile.calories ? ('~'+profile.calories) : '—';
+  document.getElementById('nutri-protein').textContent = profile.protein ? ('~'+profile.protein+'g') : '—';
+  const macros = computeMacros(+profile.calories || 0, +profile.protein || 0);
+  document.getElementById('nutri-fat').textContent = profile.calories ? ('~'+macros.fat+'g') : '—';
+  document.getElementById('nutri-carbs').textContent = profile.calories ? ('~'+macros.carbs+'g') : '—';
+}
+function openOnboarding(existing){
+  const p = existing || {};
+  document.getElementById('ob-name').value = p.name || '';
+  document.getElementById('ob-height').value = p.height || '';
+  document.getElementById('ob-age').value = p.age || '';
+  document.getElementById('ob-weight').value = p.weight || '';
+  document.getElementById('ob-bf').value = p.bf || '';
+  document.getElementById('ob-calories').value = p.calories || '';
+  document.getElementById('ob-protein').value = p.protein || '';
+  document.getElementById('ob-error').style.display = 'none';
+  document.getElementById('onboarding').classList.remove('hidden');
+}
+async function loadOrCreateProfile(){
+  let profile = await sGet('profile', null);
+  if(!profile){
+    document.getElementById('onboarding').classList.remove('hidden');
+    profile = await new Promise((resolve)=>{
+      document.getElementById('ob-submit').onclick = async ()=>{
+        const height = document.getElementById('ob-height').value.trim();
+        const age = document.getElementById('ob-age').value.trim();
+        const weight = document.getElementById('ob-weight').value.trim();
+        const calories = document.getElementById('ob-calories').value.trim();
+        const protein = document.getElementById('ob-protein').value.trim();
+        if(!height || !age || !weight || !calories || !protein){
+          document.getElementById('ob-error').style.display = 'block';
+          return;
+        }
+        const p = {
+          name: document.getElementById('ob-name').value.trim(),
+          height, age, weight,
+          bf: document.getElementById('ob-bf').value.trim() || '12–18%',
+          calories, protein
+        };
+        await sSet('profile', p);
+        document.getElementById('onboarding').classList.add('hidden');
+        resolve(p);
+      };
+    });
+  } else {
+    document.getElementById('onboarding').classList.add('hidden');
+  }
+  renderProfile(profile);
+  document.getElementById('edit-profile-btn').addEventListener('click', ()=>{
+    openOnboarding(profile);
+    document.getElementById('ob-submit').onclick = async ()=>{
+      const height = document.getElementById('ob-height').value.trim();
+      const age = document.getElementById('ob-age').value.trim();
+      const weight = document.getElementById('ob-weight').value.trim();
+      const calories = document.getElementById('ob-calories').value.trim();
+      const protein = document.getElementById('ob-protein').value.trim();
+      if(!height || !age || !weight || !calories || !protein){
+        document.getElementById('ob-error').style.display = 'block';
+        return;
+      }
+      profile = {
+        name: document.getElementById('ob-name').value.trim(),
+        height, age, weight,
+        bf: document.getElementById('ob-bf').value.trim() || '12–18%',
+        calories, protein
+      };
+      await sSet('profile', profile);
+      document.getElementById('onboarding').classList.add('hidden');
+      renderProfile(profile);
+      showToast('Profile updated');
+    };
+  });
+  return profile;
+}
+
+/* ---------------- init ---------------- */
+(async function init(){
+  const profile = await loadOrCreateProfile();
+  await initPriorities(profile);
+  await initPhase();
+  await initWorkout();
+  await initProgress();
+  await initHabits();
+})();
+</script>
+</body>
+</html>
